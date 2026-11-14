@@ -1,0 +1,8 @@
+import React,{useState} from 'react'
+import {Alert,Box,Button,Dialog,DialogActions,DialogContent,DialogTitle,IconButton,TextField,Typography} from '@mui/material'
+import {CloseRounded} from '@mui/icons-material'
+export function ComplaintDialog({customer,onClose,onSubmit}){
+ const [subject,setSubject]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const submit=async e=>{e.preventDefault();if(busy||!subject.trim()||!message.trim())return;setBusy(true);setError('');try{await onSubmit({customerId:customer.id,subject:subject.trim(),message:message.trim()});onClose()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ return <Dialog open={Boolean(customer)} onClose={()=>{if(!busy)onClose()}} fullWidth maxWidth="sm" aria-labelledby="complaint-title"><Box component="form" onSubmit={submit}><DialogTitle id="complaint-title" className="dialog-heading"><Box component="span">إضافة شكوى</Box><IconButton disabled={busy} aria-label="إغلاق" onClick={onClose}><CloseRounded/></IconButton></DialogTitle><DialogContent className="dialog-fields">{error&&<Alert severity="error">{error}</Alert>}<Typography color="text.secondary">العميل: {customer?.name}</Typography><TextField autoFocus required label="عنوان الشكوى" value={subject} onChange={e=>setSubject(e.target.value)} inputProps={{maxLength:150}}/><TextField required label="تفاصيل الشكوى" multiline minRows={4} value={message} onChange={e=>setMessage(e.target.value)} inputProps={{maxLength:2000}}/></DialogContent><DialogActions><Button disabled={busy} onClick={onClose}>إلغاء</Button><Button type="submit" variant="contained" disabled={busy||!subject.trim()||!message.trim()}>{busy?'جار الحفظ…':'حفظ الشكوى'}</Button></DialogActions></Box></Dialog>
+}

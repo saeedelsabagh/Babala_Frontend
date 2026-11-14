@@ -1,0 +1,4 @@
+import React from 'react'
+import {Alert,Box,LinearProgress,TablePagination} from '@mui/material'
+export function PageState({source}){return <>{source.loading&&<LinearProgress aria-label="جار تحميل البيانات"/>}{source.error&&<Alert severity="error" sx={{my:1}}>{source.error}</Alert>}</>}
+export function ServerPagination({source,label='البيانات'}){return <Box className="server-pagination" aria-label={'صفحات '+label}><TablePagination component="div" count={source.data.totalElements} page={source.page} rowsPerPage={source.size} rowsPerPageOptions={[5,10,20,50]} onPageChange={(_,page)=>source.setPage(page)} onRowsPerPageChange={e=>{source.setSize(Number(e.target.value));source.setPage(0)}} labelRowsPerPage="عدد الصفوف" labelDisplayedRows={({from,to,count})=>from+'–'+to+' من '+count} getItemAriaLabel={type=>({next:'الصفحة التالية',previous:'الصفحة السابقة',first:'الصفحة الأولى',last:'الصفحة الأخيرة'}[type])} disabled={source.loading}/></Box>}
