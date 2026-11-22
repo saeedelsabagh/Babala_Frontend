@@ -25,6 +25,8 @@ jobs:
         run: SITE_DOMAIN=example.com DB_PASSWORD=ci-only-placeholder MYSQL_ROOT_PASSWORD=ci-only-placeholder JWT_SECRET=ci-only-placeholder CORS_ALLOWED_ORIGINS=https://example.com docker compose config --quiet
       - name: Build production image
         run: docker build --tag babala-frontend:ci .
+      - name: Validate production web server
+        run: docker run --rm babala-frontend:ci nginx -t
       - name: Check backup script
         run: bash -n deploy/backup/backup.sh
       - name: Build backup image
