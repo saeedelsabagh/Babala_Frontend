@@ -38,6 +38,20 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/10000;
+          printf 'GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
+          IFS= read -r status <&3;
+          [[ "$$status" == *" 200 "* ]]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
   database:
     image: mysql:8.4
     restart: unless-stopped
@@ -75,6 +89,8 @@ services:
       - database_backups:/backups
     depends_on:
       database:
+        condition: service_healthy
+      backend:
         condition: service_healthy
 volumes:
   mysql_data:
