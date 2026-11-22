@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 
 
 def main():
@@ -50,7 +51,11 @@ def main():
             json.dump(override, file)
         attempted = True
         subprocess.run(base + ["-f", filename, "up", "-d", "--no-deps", "--no-build", "--wait", "--wait-timeout", "150", "backend"], cwd=root, env=environment, check=True)
-        if email not in query(admin_sql).splitlines():
+        for attempt in range(20):
+            if email in query(admin_sql).splitlines():
+                break
+            time.sleep(0.5)
+        else:
             raise RuntimeError("Administrator creation was not confirmed.")
         print("Administrator created: " + email)
     finally:
