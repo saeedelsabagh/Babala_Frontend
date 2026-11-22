@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+dist
+.env
+.env.*
+qa-output
+audit-results
+*.log
+scripts
+tests
+backups-export
+**/*credentials*

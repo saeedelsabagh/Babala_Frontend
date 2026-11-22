@@ -7,7 +7,7 @@ import {useApiPage,useDebounced} from '../hooks/useApiPage'
 import {PageState,ServerPagination} from './ServerPagination'
 export function MerchantFinder({merchant,onSelect}){
  const [search,setSearch]=useState(''),[codeResult,setCodeResult]=useState(null),[codeError,setCodeError]=useState(''),[codeLoading,setCodeLoading]=useState(false)
- const query=useDebounced(search.trim()),byCode=query.toUpperCase().startsWith('BABA-')
+ const query=useDebounced(search.trim()),byCode=/^(BABA-|B-)/i.test(query)
  const results=useApiPage(query&&!byCode?'/merchants/search':null,{query},mapMerchant)
  useEffect(()=>{setCodeResult(null);setCodeError('');if(!byCode){setCodeLoading(false);return}const controller=new AbortController();setCodeLoading(true);api('/merchants/code/'+encodeURIComponent(query),{signal:controller.signal}).then(m=>{if(!controller.signal.aborted)setCodeResult(mapMerchant(m))}).catch(e=>{if(e.name!=='AbortError')setCodeError(e.message)}).finally(()=>{if(!controller.signal.aborted)setCodeLoading(false)});return()=>controller.abort()},[byCode,query])
  const companies=byCode?(codeResult?[codeResult]:[]):results.data.content

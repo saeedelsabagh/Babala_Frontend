@@ -19,11 +19,5 @@ export function useApiPage(path,params={},mapper=identity,revision=0){
   }).catch(e=>{if(e.name!=='AbortError'){setError(e.message);setData(empty)}}).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
   return()=>controller.abort()
  },[path,paramsKey,page,size,mapper,revision,refreshId])
- useEffect(()=>{
-  if(!path)return
-  const update=()=>{if(document.visibilityState!=='hidden')refresh()}
-  const timer=setInterval(update,15000);window.addEventListener('focus',update)
-  return()=>{clearInterval(timer);window.removeEventListener('focus',update)}
- },[path,refresh])
  return {data:loadedKey===path+paramsKey+page+':'+size?data:{...data,content:[]},loading,error,page,size,setPage,setSize,refresh}
 }

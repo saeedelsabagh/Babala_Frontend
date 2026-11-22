@@ -16,9 +16,9 @@ import {ComplaintsTable} from './ComplaintsTable'
 import {PageState,ServerPagination} from './ServerPagination'
 export function CustomerPortalPage({session,mode,onToggleTheme,onLogout}){
  const preference='babala-customer-merchant-'+session.userId
- const [merchantId,setMerchantId]=useState(()=>{try{return localStorage.getItem(preference)||''}catch{return ''}}),[revision,setRevision]=useState(0),[builderOpen,setBuilderOpen]=useState(false),[complaintOpen,setComplaintOpen]=useState(false),[details,setDetails]=useState(null),[notice,setNotice]=useState(null)
- const merchantSource=useApiResource(merchantId?'/merchants/'+merchantId:null,revision,true)
- const settingsSource=useApiResource(merchantId?'/merchants/'+merchantId+'/settings':null,revision,true)
+ const [merchantId,setMerchantId]=useState(()=>{try{const target=sessionStorage.getItem('babala-store-target');if(target){localStorage.setItem(preference,target);sessionStorage.removeItem('babala-store-target')}return target||localStorage.getItem(preference)||''}catch{return ''}}),[revision,setRevision]=useState(0),[builderOpen,setBuilderOpen]=useState(false),[complaintOpen,setComplaintOpen]=useState(false),[details,setDetails]=useState(null),[notice,setNotice]=useState(null)
+ const merchantSource=useApiResource(merchantId?'/merchants/'+merchantId:null,revision)
+ const settingsSource=useApiResource(merchantId?'/merchants/'+merchantId+'/settings':null,revision)
  const merchant=merchantSource.data?mapMerchant(merchantSource.data):null,settings=settingsSource.data
  const orders=useApiPage('/customer/orders',{},mapOrder,revision)
  const complaints=useApiPage('/complaints',{},mapComplaint,revision)
@@ -28,6 +28,7 @@ export function CustomerPortalPage({session,mode,onToggleTheme,onLogout}){
  const cancel=async order=>{try{setDetails(mapOrder(await api('/customer/orders/'+order.id+'/cancel',{method:'POST',body:{version:order.version}})));refresh();setNotice({type:'success',text:'تم إلغاء الطلب'})}catch(e){if(e.status===409){await openOrder(order);refresh()}throw e}}
  const submitComplaint=async payload=>{await api('/complaints',{method:'POST',body:{merchantId:Number(merchantId),subject:payload.subject,message:payload.message}});refresh();setNotice({type:'success',text:'تم إرسال الشكوى للتاجر'})}
  return <Box className="customer-portal"><Box className="customer-top"><Box className="customer-identity"><Brand/><Box><Typography fontWeight={900} className="portal-title">بوابة العميل</Typography><Typography color="text.secondary">مرحباً {session.name}</Typography></Box></Box><Box className="header-actions"><ThemeToggle mode={mode} onToggle={onToggleTheme}/><IconButton aria-label="تحديث البيانات" onClick={refresh}><RefreshRounded/></IconButton><IconButton aria-label="تسجيل الخروج" onClick={onLogout}><LogoutRounded/></IconButton></Box></Box>
+
  {notice&&<Alert severity={notice.type} onClose={()=>setNotice(null)} sx={{mb:2}}>{notice.text}</Alert>}
  <MerchantFinder merchant={merchant} onSelect={choose}/><PageState source={merchantSource}/><PageState source={settingsSource}/>
  <Box className="customer-orders-head"><Box><Typography fontWeight={900} fontSize={20}>طلباتي</Typography><Typography variant="body2" color="text.secondary">طلباتك عند كل الشركات وحالاتها</Typography></Box><Button variant="contained" startIcon={<AddRounded/>} disabled={!merchant||!settings?.acceptsOrders||!settings?.allowsPickup&&!settings?.allowsShipping} onClick={()=>setBuilderOpen(true)}>طلب جديد</Button></Box>

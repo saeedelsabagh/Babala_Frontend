@@ -39,7 +39,9 @@ npm run dev
 
 القوائم تطلب page وsize وquery من السيرفر وتعرض totalElements الخاص به. لا يتم تحميل جميع السجلات لتقسيمها في المتصفح. اختيار المنتجات يحتفظ بالسلة أثناء تغيير صفحة المنتجات أو البحث. السعر النهائي وخصم المخزون يعتمدان على السيرفر؛ لا يرسل العميل أسعاراً في إنشاء الطلب.
 
-القوائم والإحصائيات تتحدث كل 15 ثانية عندما تكون الصفحة ظاهرة، وعند العودة إليها، ويوجد زر تحديث يدوي. تعديل الطلب والمخزون والشكوى يرسل version. عند 409 تعرض رسالة وتحدث البيانات للمراجعة بدون إعادة التعديل تلقائياً.
+تتحدث البيانات بعد الحفظ وعند التنقل وبزر التحديث اليدوي؛ لا يوجد تحديث دوري كل 15 ثانية. تعديل الطلب والمخزون والشكوى يرسل version. عند 409 تعرض رسالة وتحدث البيانات للمراجعة بدون إعادة التعديل تلقائياً.
+
+صفحة المنتجات تدعم حد تنبيه اختياري لكل منتج، وصفحة «منتجات قرب النفاد» تجلب المنتجات التي تقل كميتها عن الحد من الباك بصفحات. إعدادات المتجر تدعم بيانات الدفع وتفعيل استقبال طلبات الديلفري. المكتب متجر عادي يفعّل هذا الاختيار؛ يمكن اختياره من أيقونة الديلفري بجوار الأوردر، ويستقبل الطلب وسط جدول الأوردرات بعلامة ويب صغيرة. يمكن البحث عن المكتب بالاسم أو الكود وتعديل عنوان التوصيل قبل الإرسال. جرس التاجر عداد للعرض فقط ولا يفتح قائمة أو يغيّر الصفحة.
 
 ## تنظيم الكود
 
@@ -69,3 +71,69 @@ npm run test:integration
 يمكن تحديد UI_TEST_URL لتغيير عنوان الواجهة. إذا لم يتوفر Chrome محلياً، شغّل npx playwright install chromium واترك CHROME_PATH غير محدد. لقطات الفحص تحفظ في qa-output وهي مستبعدة من Git.
 
 الاختبار يغطي التسجيل، جلسة الكوكي، server pagination والبحث، السلة عبر الصفحات، إخفاء الأسعار والكميات، الشحن والاستلام، الإلغاء، شركة أخرى معزولة، تعارض تعديل من متصفحين، الشكاوى، الشحنات، المنتجات والمخزون، الإشعارات، واستمرار الجلسة والصفحة والثيم على مقاسات 320/390/768/1440.
+
+
+## النشر على VPS باستخدام Docker
+
+المستودعان بجانب بعضهما: `BABALA-Backend` و`BABALA_Frontend`. تحتاج Docker Engine وCompose plugin ودومين يشير إلى IP السيرفر. المنافذ العامة هي 80 و443 فقط؛ قاعدة البيانات والباك داخليان. Caddy يدير HTTPS، والواجهة تستخدم `/api` على نفس الدومين، والـQR يستخدم الدومين الحالي. لا تستخدم Vite dev server في الإنتاج.
+
+```sh
+git clone https://github.com/saeedelsabagh/Babala_Backend.git BABALA-Backend
+git clone https://github.com/saeedelsabagh/Babala_Frontend.git BABALA_Frontend
+cd BABALA_Frontend
+cp deploy/.env.example .env.production
+chmod 600 .env.production
+# املأ SITE_DOMAIN وDB_PASSWORD وMYSQL_ROOT_PASSWORD وJWT_SECRET محلياً.
+# استخدم كلمات مستقلة قوية، وJWT_SECRET عشوائياً من openssl rand -hex 32.
+docker compose --env-file .env.production config --quiet
+docker compose --env-file .env.production up -d --build
+docker compose --env-file .env.production ps
+```
+
+`.env.production` مستبعد من Git ومن Docker build context. لا تطبع نتيجة `docker compose config` الكاملة لأنها تحتوي القيم السرية؛ استخدم `--quiet`. إعداد Gmail المشفر على ويندوز لا يُنقل: اضبط MAIL_USERNAME وMAIL_PASSWORD وMAIL_FROM على السيرفر وفعل ACCOUNT_MAIL_ENABLED إن أردت الاسترجاع.
+
+للأدمن الأول، اتبع `BABALA-Backend/ADMIN.md`: أضف متغيرات التهيئة مؤقتاً إلى environment الخاص بخدمة backend على السيرفر، شغّل الخدمة ثم احذفها بعد إنشاء الحساب. لا توجد كلمة مرور افتراضية.
+
+### Volumes والباكاب
+
+- `mysql_data`: بيانات MySQL الدائمة.
+- `database_backups`: آخر نسخة SQL مضغوطة على نفس السيرفر.
+- `caddy_data` و`caddy_config`: شهادات HTTPS وإعدادات Caddy.
+- لا تستخدم `docker compose down -v` أثناء التحديث؛ يحذف البيانات والنسخ المحلية.
+
+خدمة backup تنشئ نسخة بعد التشغيل ثم كل 24 ساعة. تحتفظ بآخر ملف محلي، وبآخر **6 ملفات** داخل مسار R2 المخصص بعد نجاح الرفع والتحقق من البايتات. لو النسخ أو الرفع فشل لا تحذف النسخ السابقة. يُسمح بملفات إضافية محلياً مؤقتاً عند فشل R2 حتى ينجح الرفع التالي. النسخ المتاحة تبدأ من أول تشغيل؛ لا تنشئ ست نسخ متطابقة دفعة واحدة.
+
+أنشئ bucket خاصاً على Cloudflare R2 ومفتاحاً محدوداً له بصلاحية قراءة/كتابة/حذف objects، ثم املأ في `.env.production`:
+
+```dotenv
+R2_ENABLED=true
+R2_ENDPOINT=https://ACCOUNT_ID.r2.cloudflarestorage.com
+R2_BUCKET=YOUR_PRIVATE_BUCKET
+R2_PREFIX=babala/database
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+BACKUP_INTERVAL_SECONDS=86400
+```
+
+اجعل R2_PREFIX مختلفاً لكل بيئة. لا تُفعّل lifecycle يحذف النسخ أسرع من سياسة الاحتفاظ. الإعداد يستخدم [rclone المدعوم من Cloudflare R2](https://developers.cloudflare.com/r2/examples/rclone/).
+
+```sh
+# تطبيق إعدادات R2 بعد حفظها:
+docker compose --env-file .env.production up -d backup
+# نسخة يدوية إضافية (تطبق سياسة آخر 6 نسخ أيضاً):
+docker compose --env-file .env.production run --rm backup once
+# مراجعة نجاح آخر عملية وسجل الأخطاء:
+docker compose --env-file .env.production exec backup cat /backups/last-success.txt
+docker compose --env-file .env.production logs --tail=50 backup
+# استخراج النسخة الأخيرة إلى مجلد مؤمّن خارج الـvolume:
+mkdir -p backups-export && chmod 700 backups-export
+docker compose --env-file .env.production cp backup:/backups/. ./backups-export/
+```
+
+النسخ تحتوي بيانات العملاء، لذا يبقى bucket خاصاً والملفات خارج Git. احفظ إعدادات السيرفر والأسرار في مكان آمن منفصل؛ SQL لا يحتوي `.env.production` أو شهادات HTTPS. لا يوجد تنبيه خارجي تلقائي لفشل الباكاب حالياً؛ راجع سجل الخدمة.
+
+الاسترجاع يكون أولاً على قاعدة فارغة في بيئة اختبار: `gzip -t` ثم فك SQL واستيراده بعميل MySQL. افحص الحسابات والطلبات قبل استبدال قاعدة الإنتاج. لن تنقل هذه الإعدادات بيانات جهاز التطوير تلقائياً إلى السيرفر.
+
+### تحديث الكود
+
+خذ نسخة يدوية وتأكد من نجاحها، ثم حدّث المستودعين بـ`git pull --ff-only`، وبعدها `docker compose --env-file .env.production up -d --build`. Flyway يطبق الترحيلات تلقائياً؛ لا تعدل ملفات migrations المطبقة. اجتياز GitHub Actions يشمل اختبارات الواجهة وبناء صورها وصورة الباكاب وفحص سياسة الاحتفاظ، ومستودع الباك يفحص الاختبارات وMySQL وبناء صورته. لا يوجد نشر تلقائي للسيرفر.

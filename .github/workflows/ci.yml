@@ -2,9 +2,13 @@ name: Frontend checks
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -17,3 +21,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
+      - name: Validate VPS configuration
+        run: SITE_DOMAIN=example.com DB_PASSWORD=ci-only-placeholder MYSQL_ROOT_PASSWORD=ci-only-placeholder JWT_SECRET=ci-only-placeholder CORS_ALLOWED_ORIGINS=https://example.com docker compose config --quiet
+      - name: Build production image
+        run: docker build --tag babala-frontend:ci .
+      - name: Check backup script
+        run: bash -n deploy/backup/backup.sh
+      - name: Build backup image
+        run: docker build --file deploy/backup/Dockerfile --tag babala-backup:ci .
+      - name: Test backup retention and failures
+        run: docker run --rm --entrypoint bash --volume "$PWD/scripts/backup-smoke.sh:/tests/backup-smoke.sh:ro" babala-backup:ci /tests/backup-smoke.sh

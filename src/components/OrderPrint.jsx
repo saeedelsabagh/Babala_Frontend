@@ -3,8 +3,8 @@ import {createPortal} from 'react-dom'
 import {Box,Typography,Table,TableHead,TableBody,TableRow,TableCell} from '@mui/material'
 import {money,statusLabel} from '../utils/format'
 
-export function OrderPrint({order}){
- return createPortal(<Box className="order-print-root" dir="rtl">
+export function OrderPrint({order,embedded=false}){
+ const receipt=<Box className={embedded?'order-print-page':'order-print-root'} dir="rtl">
   <Typography component="h1" fontSize={24} fontWeight={900}>babala — أوردر #{order.orderNumber||order.id}</Typography>
   <Typography>العميل: {order.customerName}</Typography>
   <Typography>رقم الهاتف: {order.phone||'—'}</Typography>
@@ -18,5 +18,6 @@ export function OrderPrint({order}){
   {order.discount!=null&&Number(order.discount)>0&&<Typography>الخصم: {money(order.discount)}</Typography>}
   <Typography fontWeight={900}>الإجمالي: {money(order.totalAmount)}</Typography>
   {order.customerNotes&&<Typography sx={{mt:2,whiteSpace:'pre-wrap'}}>ملاحظات العميل: {order.customerNotes}</Typography>}
- </Box>,document.body)
+ </Box>
+ return embedded?receipt:createPortal(receipt,document.body)
 }
