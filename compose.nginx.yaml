@@ -1,0 +1,17 @@
+# Use together with compose.yaml on a VPS that already has Nginx/NPM.
+services:
+  gateway:
+    profiles: [standalone-caddy]
+  frontend:
+    ports:
+      - "127.0.0.1:${BABALA_HTTP_PORT:-8090}:8080"
+    volumes:
+      - ./deploy/nginx.proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      default:
+      proxy:
+        aliases: [babala-web]
+networks:
+  proxy:
+    name: babala_proxy
+    driver: bridge

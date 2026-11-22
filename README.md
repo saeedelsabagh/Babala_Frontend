@@ -137,3 +137,20 @@ docker compose --env-file .env.production cp backup:/backups/. ./backups-export/
 ### تحديث الكود
 
 خذ نسخة يدوية وتأكد من نجاحها، ثم حدّث المستودعين بـ`git pull --ff-only`، وبعدها `docker compose --env-file .env.production up -d --build`. Flyway يطبق الترحيلات تلقائياً؛ لا تعدل ملفات migrations المطبقة. اجتياز GitHub Actions يشمل اختبارات الواجهة وبناء صورها وصورة الباكاب وفحص سياسة الاحتفاظ، ومستودع الباك يفحص الاختبارات وMySQL وبناء صورته. لا يوجد نشر تلقائي للسيرفر.
+
+
+## سيرفر عليه Nginx أو Nginx Proxy Manager ومشاريع أخرى
+
+استخدم الملفين معاً في **كل** أوامر التشغيل والتحديث والنسخ الخاصة بهذا الوضع:
+
+```sh
+docker compose --env-file .env.production -f compose.yaml -f compose.nginx.yaml config --quiet
+docker compose --env-file .env.production -f compose.yaml -f compose.nginx.yaml up -d --build
+```
+
+في هذا الوضع Caddy غير مفعّل ولا يحجز 80/443. `babala_network` شبكة خاصة بخدمات المشروع، والـvolumes تظل بأسماء مشروع babala. الواجهة تُنشر على `127.0.0.1:8090` فقط؛ غيّر BABALA_HTTP_PORT إذا كان المنفذ مستخدماً.
+
+- إذا كان Nginx مثبتاً على المضيف: أضف الدومين إلى إعداد HTTPS الموجود، واستخدم location من `deploy/nginx.location.conf.example` مع المنفذ المختار. اختبر `nginx -t` قبل reload، ولا تستبدل إعدادات الدومينات الأخرى.
+- إذا كان Nginx Proxy Manager داخل Docker: شبكة `babala_proxy` تحتوي الواجهة فقط من خدمات Babala. أوصل كونتينر NPM بهذه الشبكة بعد التأكد من اسمه: `docker network connect babala_proxy NPM_CONTAINER_NAME`. في Proxy Host استخدم HTTP إلى `babala-web:8080`، واربط الدومين وفعل SSL من NPM. لا توصل NPM بشبكة `babala_network` الداخلية.
+- شغّل أوامر backup السابقة بإضافة `-f compose.yaml -f compose.nginx.yaml` بعد `--env-file .env.production` أيضاً.
+- المنافذ 80/443 وشهاداتها تظل تحت إدارة Nginx الموجود. لا تشغّل profile باسم standalone-caddy على هذا السيرفر.

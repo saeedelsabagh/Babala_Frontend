@@ -97,3 +97,7 @@ volumes:
   caddy_data:
   caddy_config:
   database_backups:
+networks:
+  default:
+    name: babala_network
+    driver: bridge
