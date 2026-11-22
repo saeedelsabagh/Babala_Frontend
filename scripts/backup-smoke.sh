@@ -13,7 +13,7 @@ set -eu
 [[ "${FAIL_UPLOAD:-false}" != true ]] || exit 8
 case "$1" in
  copyto) cp "$2" "/tmp/remote/${3##*/}" ;;
- check) name=$(basename "$(find /backups -name 'babala-*.sql.gz' | sort | tail -n 1)"); cmp "/backups/$name" "/tmp/remote/$name" ;;
+ check) name=$(basename "$(find /backups -name 'babala-*.sql.gz' | sort | tail -n 1)"); [[ "$(gzip -dc "/backups/$name")" == "$(gzip -dc "/tmp/remote/$name")" ]] ;;
  lsf) find /tmp/remote -maxdepth 1 -type f -printf '%f\n' ;;
  deletefile) rm -- "/tmp/remote/${2##*/}" ;;
  *) exit 9 ;;
