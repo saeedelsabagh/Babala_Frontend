@@ -17,6 +17,7 @@ const messages={
  'Delivery request changed; reload it before editing':'طلب الديلفري اتعدل. حدّث البيانات وراجع الحالة',
  'Invalid delivery status transition':'لا يمكن تنفيذ هذا الإجراء على حالة طلب الديلفري الحالية',
  'Invalid login credentials':'البريد أو الموبايل أو كلمة المرور غير صحيحة',
+ 'Email is already registered':'البريد الإلكتروني مسجل بالفعل',
  'Email or phone is already registered':'البريد الإلكتروني أو رقم الموبايل مسجل بالفعل',
  'Order changed; reload it before editing':'الطلب اتعدل من مستخدم آخر. حدّث البيانات وحاول مرة تانية',
  'Stock changed; reload it before editing':'المخزون اتعدل. اقفل النافذة وافتحها لمراجعة الكمية الجديدة',
