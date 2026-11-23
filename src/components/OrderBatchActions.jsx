@@ -26,21 +26,26 @@ export function OrderBatchActions({query='',deliveryOffice=false,onChanged,disab
    const entries=await snapshot(query,action==='print')
    if(!entries.length){setNotice({severity:'info',text:action==='print'?'لا توجد أوردرات جديدة لم تُطبع':'لا توجد أوردرات'});return}
    if(action==='prepare'){setPending({orders:entries.filter(eligible),skipped:entries.filter(order=>!eligible(order)).length});return}
+   const batch=[]
    for(const entry of entries){
     const d=entry.deliveryRequest
     const receipt=d?{...entry,address:d.destination,customerNotes:d.notes}:mapOrder(await api('/orders/'+entry.id))
-    flushSync(()=>setReceipts([receipt]))
-    await document.fonts.ready
-    await new Promise((resolve,reject)=>{
+    batch.push(receipt)
+   }
+   flushSync(()=>setReceipts(batch))
+   await document.fonts.ready
+   // One browser dialog owns the entire batch. Cancel cannot start another order.
+   await new Promise((resolve,reject)=>{
      const closed=()=>{window.removeEventListener('afterprint',closed);resolve()}
      window.addEventListener('afterprint',closed)
      try{window.print()}catch(error){window.removeEventListener('afterprint',closed);reject(error)}
-    })
+   })
+   for(const entry of entries){
+    const d=entry.deliveryRequest
     try{await api('/merchant/orders/printed',{method:'POST',body:{kind:d?'DELIVERY':'ORDER',sourceId:d?.id||entry.id}})}
     catch(error){throw new Error('تعذر تسجيل الأوردر '+entry.orderNumber+' كمطبوع؛ تم إيقاف الدفعة. قد يظهر مرة أخرى في غير المطبوعة. '+error.message)}
-    flushSync(()=>setReceipts([]))
    }
-   setNotice({severity:'success',text:'انتهت طلبات الطباعة بالترتيب من الأقدم للأحدث'})
+   setNotice({severity:'info',text:'أُغلقت نافذة الدفعة. المتصفح لا يحدد هل طُبعت أو أُلغيت؛ سُجلت الأوردرات ضمن المطبوعة.'})
   }catch(error){setNotice({severity:'error',text:error.message})}finally{setReceipts([]);setBusy(false)}
  }
  const prepare=async()=>{
@@ -64,7 +69,7 @@ export function OrderBatchActions({query='',deliveryOffice=false,onChanged,disab
    <Button variant="outlined" startIcon={<PrintRounded/>} disabled={busy||disabled} onClick={()=>begin('print')}>{busy?'جار التنفيذ…':'طباعة كل الأوردرات غير المطبوعة'}</Button>
    <Button variant="contained" startIcon={<DoneAllRounded/>} disabled={busy||disabled} onClick={()=>begin('prepare')}>جعل كل الأوردرات مجهزة</Button>
   </Box>
-  <Typography variant="caption" display="block" sx={{mb:1}}>الطباعة من الأقدم للأحدث، كل أوردر بطلب مستقل. يُسجّل الأوردر بعد إغلاق نافذة المتصفح حتى لو أُلغيت الطباعة.</Typography>
+  <Typography variant="caption" display="block" sx={{mb:1}}>الطباعة من الأقدم للأحدث في نافذة واحدة، وكل أوردر يبدأ في صفحة مستقلة. Cancel يلغي الدفعة كلها. تُسجّل الدفعة بعد إغلاق النافذة حتى لو أُلغيت.</Typography>
   {notice&&<Alert severity={notice.severity} sx={{mb:2}}>{notice.text}</Alert>}
   <Dialog open={Boolean(pending)} onClose={()=>{if(!busy)setPending(null)}} fullWidth maxWidth="sm">
    <DialogTitle>جعل كل الأوردرات مجهزة</DialogTitle><DialogContent>
