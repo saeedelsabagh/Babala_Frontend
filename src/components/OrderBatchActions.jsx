@@ -18,7 +18,8 @@ async function snapshot(query){
 }
 export function OrderBatchActions({query='',deliveryOffice=false,onChanged,disabled=false}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(null),[pending,setPending]=useState(null),[receipts,setReceipts]=useState([])
- const eligible=order=>!order.deliveryRequest&&!(deliveryOffice&&order.fulfillmentType==='PICKUP')&&['NEW','CONFIRMED','PREPARING'].includes(order.status)
+ const targetStatus=order=>deliveryOffice&&order.fulfillmentType==='PICKUP'?'COMPLETED':order.fulfillmentType==='SHIPPING'?'SHIPPED':'READY_FOR_PICKUP'
+ const eligible=order=>order.deliveryRequest?['PENDING','ACCEPTED'].includes(order.deliveryRequest.status):!['CANCELLED','DELIVERED','COMPLETED'].includes(order.status)&&order.status!==targetStatus(order)
  const begin=async action=>{
   setBusy(true);setNotice(null)
   try{
@@ -38,7 +39,14 @@ export function OrderBatchActions({query='',deliveryOffice=false,onChanged,disab
   setBusy(true);let updated=0,failed=0
   try{
    for(const order of pending.orders){
-    try{await api('/merchant/orders/'+order.id+'/status',{method:'PATCH',body:{status:order.fulfillmentType==='SHIPPING'?'SHIPPED':'READY_FOR_PICKUP',version:order.version}});updated++}catch{failed++}
+    try{
+     if(order.deliveryRequest){
+      let request=order.deliveryRequest
+      if(request.status==='PENDING')request=await api('/merchant/delivery-requests/'+request.id+'/status',{method:'PATCH',body:{status:'ACCEPTED',version:request.version}})
+      await api('/merchant/delivery-requests/'+request.id+'/status',{method:'PATCH',body:{status:'COMPLETED',version:request.version}})
+     }else await api('/merchant/orders/'+order.id+'/status',{method:'PATCH',body:{status:targetStatus(order),version:order.version}})
+     updated++
+    }catch{failed++}
    }
    setNotice({severity:failed?'warning':'success',text:`تم تجهيز ${updated} أوردر${failed?`، وتعذر تحديث ${failed} أوردر. راجع الحالات الحالية وحاول مرة أخرى`:''}`})
   }finally{setPending(null);setBusy(false);onChanged()}
@@ -51,9 +59,12 @@ export function OrderBatchActions({query='',deliveryOffice=false,onChanged,disab
   {notice&&<Alert severity={notice.severity} sx={{mb:2}}>{notice.text}</Alert>}
   <Dialog open={Boolean(pending)} onClose={()=>{if(!busy)setPending(null)}} fullWidth maxWidth="sm">
    <DialogTitle>جعل كل الأوردرات مجهزة</DialogTitle><DialogContent>
-    <Typography>سيتم تحديث {pending?.orders.length||0} أوردر إلى «جاهز للاستلام» للاستلام من المكان، أو «تم الشحن» للشحن و«جاهز للتقديم» لداخل المطعم، عبر كل صفحات النتائج{query?' المطابقة للبحث الحالي':''}.</Typography>
-    <Typography sx={{mt:1}}>تأكيد التسليم يظل خطوة منفصلة.</Typography>
-    {Boolean(pending?.skipped)&&<Alert severity="info" sx={{mt:2}}>تم استبعاد {pending.skipped} طلب: تشمل الطلبات المجهزة بالفعل، وطلبات الديلفري التي لها قبول وتأكيد تسليم منفصلان.</Alert>}
+    <Typography>سيتم تحديث {pending?.orders.length||0} أوردر إلى آخر حالة مناسبة لنوعه، عبر كل صفحات النتائج{query?' المطابقة للبحث الحالي':''}.</Typography>
+    <Typography sx={{mt:1}}>طلبات الشحن تصبح «تم الشحن»، وداخل المطعم «جاهز للتقديم»، والاستلام من المتجر العادي «جاهز للاستلام».</Typography>
+    {deliveryOffice&&<Alert severity="warning" sx={{mt:2}}>طلبات الاستلام الخاصة بمكتب الديلفري ستصبح «مكتمل». تأكد أنها سُلّمت بالفعل.</Alert>}
+    {Boolean(pending?.orders.some(order=>order.deliveryRequest))&&<Alert severity="warning" sx={{mt:2}}>طلبات التوصيل الواردة ستُقبل عند الحاجة ثم يُؤكد توصيلها. تأكد أن التوصيل تم فعلاً قبل التأكيد.</Alert>}
+    {!deliveryOffice&&<Typography sx={{mt:1}}>تأكيد التسليم يظل خطوة منفصلة.</Typography>}
+    {Boolean(pending?.skipped)&&<Alert severity="info" sx={{mt:2}}>تم استبعاد {pending.skipped} طلب لأنه في الحالة المطلوبة بالفعل أو انتهى.</Alert>}
    </DialogContent><DialogActions><Button disabled={busy} onClick={()=>setPending(null)}>رجوع</Button><Button variant="contained" disabled={busy||!pending?.orders.length} onClick={prepare}>{busy?'جار تجهيز الأوردرات…':'تأكيد تجهيز الكل'}</Button></DialogActions>
   </Dialog>
   {receipts.length>0&&createPortal(<Box className="order-print-root">{receipts.map(order=><OrderPrint key={order.id} order={order} embedded/>)}</Box>,document.body)}

@@ -1,7 +1,10 @@
 const BASE=(import.meta.env.VITE_API_BASE_URL||'/api').replace(/\/$/,'')
 let csrfPromise
 const messages={
+ 'Choose a delivery office outside the previous delivery route':'اختار مكتباً آخر غير نفسك أو المكاتب السابقة في مسار الطلب',
  'Recovery code is invalid or expired':'الكود غير صحيح أو انتهت صلاحيته. بعد ٥ محاولات خاطئة اطلب كودًا جديدًا',
+ 'Shipping fee can only change before dispatch':'يمكن تعديل رسوم الشحن قبل إرساله فقط',
+ 'Cancel the active delivery request before editing shipping fee':'ألغِ طلب الديلفري الحالي قبل تعديل رسوم الشحن',
  'Account email is temporarily unavailable':'تعذر إرسال البريد حالياً. حاول مرة أخرى لاحقًا',
  'Password must have at least 8 characters including a letter and a number, and at most 72 UTF-8 bytes':'كلمة المرور لازم تكون ٨ خانات على الأقل وتشمل حرفًا ورقمًا، ولا تتجاوز ٧٢ بايت',
  'Current password is incorrect':'كلمة المرور الحالية غير صحيحة',

@@ -17,7 +17,7 @@ export function OrderPrint({order,embedded=false}){
    <TableBody>{order.items?.map(item=><TableRow key={item.id}><TableCell>{item.name}</TableCell><TableCell>{item.qty}</TableCell><TableCell>{money(item.price)}</TableCell><TableCell>{money(item.lineTotal)}</TableCell></TableRow>)}</TableBody>
   </Table>
   {order.discount!=null&&Number(order.discount)>0&&<Typography>الخصم: {money(order.discount)}</Typography>}
-  <Typography fontWeight={900}>الإجمالي: {money(order.totalAmount)}</Typography>
+  {order.subtotal!=null&&<Typography>قيمة الأصناف: {money(order.subtotal)}</Typography>}{order.fulfillmentType==='SHIPPING'&&order.shippingFee!=null&&<Typography>رسوم الشحن: {money(order.shippingFee)}</Typography>}<Typography fontWeight={900}>الإجمالي: {money(order.totalAmount)}</Typography>
   {order.customerNotes&&<Typography sx={{mt:2,whiteSpace:'pre-wrap'}}>ملاحظات العميل: {order.customerNotes}</Typography>}
  </Box>
  return embedded?receipt:createPortal(receipt,document.body)
