@@ -81,6 +81,12 @@ body{background:var(--page);color:var(--ink)}
 .connection-screen{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}.server-pagination{max-width:100%;overflow-x:auto;margin-top:12px}.server-pagination .MuiTablePagination-toolbar{flex-wrap:wrap;min-height:52px;gap:6px}.server-pagination .MuiTablePagination-spacer{flex:1}.server-pagination .MuiTablePagination-selectLabel,.server-pagination .MuiTablePagination-displayedRows{margin-block:8px}.product-choice .MuiFormHelperText-root{margin-inline:0}@media(max-width:600px){.topbar-toolbar{gap:4px}.topbar-right>.MuiIconButton-root{width:36px;height:40px}.header-actions .MuiIconButton-root{padding:6px}.server-pagination .MuiTablePagination-toolbar{padding-inline:4px;justify-content:center}.server-pagination .MuiTablePagination-spacer{display:none}.server-pagination .MuiTablePagination-actions{margin-inline:0!important}.server-pagination .MuiInputBase-root{margin-inline:4px!important}}
 
 .order-print-root { display: none; }
+@page receipt { size: auto; margin: 2mm; }
+@media print {
+ .thermal-receipt { page: receipt; width: 72mm; max-width: 100%; margin: 0; overflow-wrap: anywhere; }
+ .thermal-receipt .MuiTypography-root { font-size: 12px; line-height: 1.6; }
+ .thermal-receipt h1.MuiTypography-root { font-size: 17px; }
+}
 @media print {
  @page { size: A4; margin: 12mm; }
  html, body { height: auto !important; overflow: visible !important; background: white !important; }

@@ -67,7 +67,7 @@ function MerchantWorkspace({session,mode,onToggleTheme,onLogout,onNotice}){
   const current=profile.data
   if(!current)throw new Error('انتظر تحميل بيانات المتجر')
   await api('/merchant/me',{method:'PUT',body:{businessName:form.name.trim(),phone:form.phone,bankAccount:form.bankAccount.trim()||null,...Object.fromEntries(['bankName','accountHolder','instapayAddress','vodafoneCash','walletName','walletNumber'].map(key=>[key,form[key]?.trim()||null])),iban:form.iban.replace(/\s/g,'').toUpperCase()||null,offersDelivery:form.offersDelivery,description:current.merchant.description,governorate:current.merchant.governorate,city:current.merchant.city,street:current.merchant.street}})
-  await api('/merchant/settings',{method:'PUT',body:{...current.settings,showProductPrices:form.showProductPrices,showProductQuantities:form.showProductQuantities,requiresLogin:form.requiresLogin,autoPrintOrders:form.autoPrintOrders,shippingFee:form.shippingFee===''?0:Number(form.shippingFee)}})
+  await api('/merchant/settings',{method:'PUT',body:{...current.settings,showProductPrices:form.showProductPrices,showProductQuantities:form.showProductQuantities,requiresLogin:form.requiresLogin,shippingFee:form.shippingFee===''?0:Number(form.shippingFee)}})
   refresh();onNotice({type:'success',text:'تم حفظ إعدادات المتجر'})
  }
  const createProduct=async payload=>{await api('/merchant/products',{method:'POST',body:payload});setSearch('');products.setPage(0);refresh();onNotice({type:'success',text:'تم إضافة المنتج'})}
