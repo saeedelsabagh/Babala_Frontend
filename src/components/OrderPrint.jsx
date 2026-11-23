@@ -1,7 +1,8 @@
+import {DineInBadge} from './DineInBadge'
 import React from 'react'
 import {createPortal} from 'react-dom'
 import {Box,Typography,Table,TableHead,TableBody,TableRow,TableCell} from '@mui/material'
-import {money,statusLabel} from '../utils/format'
+import {money,statusLabel,fulfillmentLabel,orderStatusLabel} from '../utils/format'
 
 export function OrderPrint({order,embedded=false}){
  const receipt=<Box className={embedded?'order-print-page':'order-print-root'} dir="rtl">
@@ -9,8 +10,8 @@ export function OrderPrint({order,embedded=false}){
   <Typography>العميل: {order.customerName}</Typography>
   <Typography>رقم الهاتف: {order.phone||'—'}</Typography>
   <Typography>التاريخ: {order.date}</Typography>
-  <Typography>طريقة الاستلام: {order.fulfillmentType==='PICKUP'?'استلام من المكان':'شحن'}</Typography>
-  <Typography>الحالة: {statusLabel[order.status]||order.status}</Typography>
+  <DineInBadge order={order}/><Typography>طريقة الاستلام: {fulfillmentLabel(order.fulfillmentType)}</Typography>
+  <Typography>الحالة: {orderStatusLabel(order)}</Typography>
   {order.address&&<Typography sx={{whiteSpace:'pre-wrap'}}>عنوان الشحن: {order.address}</Typography>}
   <Table sx={{my:3}}><TableHead><TableRow>{['الصنف','الكمية','سعر الوحدة','الإجمالي'].map(label=><TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead>
    <TableBody>{order.items?.map(item=><TableRow key={item.id}><TableCell>{item.name}</TableCell><TableCell>{item.qty}</TableCell><TableCell>{money(item.price)}</TableCell><TableCell>{money(item.lineTotal)}</TableCell></TableRow>)}</TableBody>

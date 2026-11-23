@@ -38,7 +38,7 @@ export function OrderBatchActions({query='',deliveryOffice=false,onChanged,disab
   setBusy(true);let updated=0,failed=0
   try{
    for(const order of pending.orders){
-    try{await api('/merchant/orders/'+order.id+'/status',{method:'PATCH',body:{status:order.fulfillmentType==='PICKUP'?'READY_FOR_PICKUP':'SHIPPED',version:order.version}});updated++}catch{failed++}
+    try{await api('/merchant/orders/'+order.id+'/status',{method:'PATCH',body:{status:order.fulfillmentType==='SHIPPING'?'SHIPPED':'READY_FOR_PICKUP',version:order.version}});updated++}catch{failed++}
    }
    setNotice({severity:failed?'warning':'success',text:`تم تجهيز ${updated} أوردر${failed?`، وتعذر تحديث ${failed} أوردر. راجع الحالات الحالية وحاول مرة أخرى`:''}`})
   }finally{setPending(null);setBusy(false);onChanged()}
@@ -51,9 +51,9 @@ export function OrderBatchActions({query='',deliveryOffice=false,onChanged,disab
   {notice&&<Alert severity={notice.severity} sx={{mb:2}}>{notice.text}</Alert>}
   <Dialog open={Boolean(pending)} onClose={()=>{if(!busy)setPending(null)}} fullWidth maxWidth="sm">
    <DialogTitle>جعل كل الأوردرات مجهزة</DialogTitle><DialogContent>
-    <Typography>سيتم تحديث {pending?.orders.length||0} أوردر إلى «جاهز للاستلام» للاستلام من المكان، أو «تم الشحن» للشحن، عبر كل صفحات النتائج{query?' المطابقة للبحث الحالي':''}.</Typography>
+    <Typography>سيتم تحديث {pending?.orders.length||0} أوردر إلى «جاهز للاستلام» للاستلام من المكان، أو «تم الشحن» للشحن و«جاهز للتقديم» لداخل المطعم، عبر كل صفحات النتائج{query?' المطابقة للبحث الحالي':''}.</Typography>
     <Typography sx={{mt:1}}>تأكيد التسليم يظل خطوة منفصلة.</Typography>
-    {Boolean(pending?.skipped)&&<Alert severity="info" sx={{mt:2}}>تم استبعاد {pending.skipped} طلب: طلبات مكتب الديلفري الواردة لها قبول وتأكيد توصيل منفصلان، والاستلام لدى مكتب الديلفري له تأكيد تسليم مباشر.</Alert>}
+    {Boolean(pending?.skipped)&&<Alert severity="info" sx={{mt:2}}>تم استبعاد {pending.skipped} طلب: تشمل الطلبات المجهزة بالفعل، وطلبات الديلفري التي لها قبول وتأكيد تسليم منفصلان.</Alert>}
    </DialogContent><DialogActions><Button disabled={busy} onClick={()=>setPending(null)}>رجوع</Button><Button variant="contained" disabled={busy||!pending?.orders.length} onClick={prepare}>{busy?'جار تجهيز الأوردرات…':'تأكيد تجهيز الكل'}</Button></DialogActions>
   </Dialog>
   {receipts.length>0&&createPortal(<Box className="order-print-root">{receipts.map(order=><OrderPrint key={order.id} order={order} embedded/>)}</Box>,document.body)}

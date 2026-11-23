@@ -1,3 +1,4 @@
+import {fulfillmentLabel,orderStatusLabel} from '../utils/format'
 import React,{useState} from 'react'
 import {Alert,AppBar,Box,Button,Card,CardContent,Chip,Container,Dialog,DialogActions,DialogContent,DialogTitle,IconButton,MenuItem,Paper,Table,TableBody,TableCell,TableHead,TableRow,TextField,Toolbar,Tooltip,Typography} from '@mui/material'
 import {CloseRounded,LogoutRounded,RefreshRounded,VisibilityRounded} from '@mui/icons-material'
@@ -37,7 +38,7 @@ function Overview({source}){
 }
 function ViewButton({label,onClick}){return <Tooltip title={label}><IconButton aria-label={label} size="small" onClick={event=>{event.stopPropagation();onClick()}}><VisibilityRounded/></IconButton></Tooltip>}
 function DataTable({columns,rows}){return <Box sx={{overflowX:'auto',maxWidth:'100%'}}><Table size="small"><TableHead><TableRow>{columns.map((column,index)=><TableCell key={index} sx={{fontWeight:900,whiteSpace:'nowrap'}}>{column}</TableCell>)}</TableRow></TableHead><TableBody>{rows.map(row=><TableRow hover={Boolean(row.onClick)} key={row.id} onClick={row.onClick} sx={{cursor:row.onClick?'pointer':undefined}}>{row.cells.map((cell,index)=><TableCell key={index} sx={{overflowWrap:'anywhere',minWidth:index===0?130:undefined}}>{cell??'—'}</TableCell>)}</TableRow>)}{!rows.length&&<TableRow><TableCell colSpan={columns.length} align="center" sx={{py:4}}>لا توجد بيانات مطابقة</TableCell></TableRow>}</TableBody></Table></Box>}
-function AdminOrders({rows,onOpen}){return <DataTable columns={['رقم الأوردر','التاجر','العميل','التاريخ','الاستلام','الحالة','القيمة','التفاصيل']} rows={rows.map(row=>({id:row.id,onClick:()=>onOpen(row),cells:[row.orderNumber,row.merchantName,row.customerName,date(row.createdAt),row.fulfillmentType==='PICKUP'?'استلام':'شحن',statusLabel[row.status]||row.status,money(row.totalAmount),<ViewButton label={'عرض الأوردر '+row.orderNumber} onClick={()=>onOpen(row)}/>]}))}/>}
+function AdminOrders({rows,onOpen}){return <DataTable columns={['رقم الأوردر','التاجر','العميل','التاريخ','الاستلام','الحالة','القيمة','التفاصيل']} rows={rows.map(row=>({id:row.id,onClick:()=>onOpen(row),cells:[row.orderNumber,row.merchantName,row.customerName,date(row.createdAt),fulfillmentLabel(row.fulfillmentType),orderStatusLabel(row),money(row.totalAmount),<ViewButton label={'عرض الأوردر '+row.orderNumber} onClick={()=>onOpen(row)}/>]}))}/>}
 function PersonDialog({person,onClose,onPerson,onOrder,revision}){
  const customer=person.kind==='CUSTOMER',administrator=person.kind==='ADMIN',base='/admin/'+(customer?'customers':'merchants')+'/'+person.id
  const [tab,setTab]=useState('orders')
