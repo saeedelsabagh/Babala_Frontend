@@ -141,6 +141,17 @@ docker compose --env-file .env.production cp backup:/backups/. ./backups-export/
 
 ## سيرفر عليه Nginx أو Nginx Proxy Manager ومشاريع أخرى
 
+الطباعة التلقائية تحتاج تحديث الباك والفرونت معاً، وترحيل V12 يضيف إعداد الطباعة وجدولي الأجهزة والمهام. خذ نسخة قاعدة بيانات مؤكدة قبل التحديث. ثبّت [برنامج الطباعة](https://github.com/saeedelsabagh/print-agent-for-babala) على جهاز كل تاجر، واختار الطابعة وعرض الورق محلياً، ثم فعّل المفتاح من إعدادات المتجر.
+
+عند استخدام Nginx على المضيف، حدّث `location /` لدومين Babala فقط بالأسطر التالية قبل `nginx -t` وإعادة التحميل؛ ملف `deploy/nginx.location.conf.example` يحتوي الإعداد كاملاً. في Nginx Proxy Manager فعّل Websockets Support لهذا الدومين.
+
+```nginx
+proxy_http_version 1.1;
+proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection "upgrade";
+proxy_read_timeout 90s;
+```
+
 استخدم الملفين معاً في **كل** أوامر التشغيل والتحديث والنسخ الخاصة بهذا الوضع:
 
 ```sh
