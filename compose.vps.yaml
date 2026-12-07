@@ -1,0 +1,29 @@
+services:
+  gateway:
+    profiles: [standalone-gateway]
+  frontend:
+    networks:
+      edge:
+        aliases: [babala-frontend]
+  backend:
+    environment:
+      SECURE_COOKIES: "true"
+    networks:
+      edge:
+        aliases: [babala-backend]
+      data:
+  database:
+    networks: [data]
+  backup:
+    networks: [data, default]
+
+networks:
+  edge:
+    external: true
+    name: babala-edge
+  data:
+    internal: true
+
+volumes:
+  mysql_data:
+    name: babala_mysql

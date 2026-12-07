@@ -1,0 +1,10 @@
+babala-1.duckdns.org {
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy babala-backend:10000
+	}
+
+	handle {
+		reverse_proxy babala-frontend:8080
+	}
+}
